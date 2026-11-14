@@ -10,4 +10,6 @@ import com.wonnabe.classifier.domain.Transaction;
 public interface TransactionRepository extends JpaRepository<Transaction, Long> {
 
 	List<Transaction> findByClassificationMethod(ClassificationMethod classificationMethod);
+
+	List<Transaction> findByMerchantName(String merchantName);
 }

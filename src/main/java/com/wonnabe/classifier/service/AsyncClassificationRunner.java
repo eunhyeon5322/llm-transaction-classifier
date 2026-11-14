@@ -1,5 +1,7 @@
 package com.wonnabe.classifier.service;
 
+import java.math.BigDecimal;
+import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
 import org.springframework.scheduling.annotation.Async;
@@ -8,6 +10,7 @@ import org.springframework.stereotype.Component;
 import com.wonnabe.classifier.classification.ClassificationResult;
 import com.wonnabe.classifier.classification.GeminiClassificationService;
 import com.wonnabe.classifier.domain.Transaction;
+import com.wonnabe.classifier.repository.TransactionRepository;
 
 import lombok.RequiredArgsConstructor;
 
@@ -23,11 +26,19 @@ import lombok.RequiredArgsConstructor;
 public class AsyncClassificationRunner {
 
 	private final GeminiClassificationService geminiClassificationService;
+	private final TransactionRepository transactionRepository;
 
 	@Async("llmTaskExecutor")
 	public CompletableFuture<ClassificationResult> classify(Transaction transaction) {
+		List<Transaction> sameMerchant = transactionRepository.findByMerchantName(transaction.getMerchantName());
+		int occurrenceCount = sameMerchant.size();
+		BigDecimal averageAmount = sameMerchant.stream()
+				.map(Transaction::getAmount)
+				.reduce(BigDecimal.ZERO, BigDecimal::add)
+				.divide(BigDecimal.valueOf(Math.max(occurrenceCount, 1)), 0, java.math.RoundingMode.HALF_UP);
+
 		ClassificationResult result = geminiClassificationService.classify(
-				transaction.getMerchantName(), transaction.getMerchantStoreType());
+				transaction.getMerchantName(), transaction.getMerchantStoreType(), occurrenceCount, averageAmount);
 		return CompletableFuture.completedFuture(result);
 	}
 }
