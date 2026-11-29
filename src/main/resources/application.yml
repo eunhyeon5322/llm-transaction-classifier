@@ -38,6 +38,11 @@ gemini:
   # 무료 티어, 단순 분류 작업용 경량 모델 (2.5-flash-lite는 신규 계정에 더이상 제공 안 됨 -> 3.5로 변경)
   model: gemini-3.5-flash-lite
 
+kakao:
+  # 실제 키는 환경변수 KAKAO_REST_API_KEY로 주입 (여기 커밋 금지)
+  rest-api-key: ${KAKAO_REST_API_KEY:}
+  base-url: https://dapi.kakao.com
+
 logging:
   level:
     org.hibernate.SQL: debug

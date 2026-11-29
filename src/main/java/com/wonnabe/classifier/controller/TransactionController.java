@@ -1,15 +1,22 @@
 package com.wonnabe.classifier.controller;
 
 import java.util.List;
+import java.util.NoSuchElementException;
 
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
+import com.wonnabe.classifier.domain.ClassificationMethod;
+import com.wonnabe.classifier.domain.Transaction;
+import com.wonnabe.classifier.dto.request.UserClassifyRequest;
 import com.wonnabe.classifier.dto.response.ReclassifyResultResponse;
 import com.wonnabe.classifier.dto.response.TransactionResponse;
 import com.wonnabe.classifier.dto.response.UploadResultResponse;
@@ -49,5 +56,14 @@ public class TransactionController {
 	@PostMapping("/reclassify")
 	public ReclassifyResultResponse reclassify() {
 		return reclassificationService.reclassifyUnclassified();
+	}
+
+	@Operation(summary = "거래 카테고리 직접 선택", description = "키워드/LLM 둘 다 확신 없이 UNCLASSIFIED로 남은 거래를 사용자가 직접 카테고리를 선택해 저장합니다.")
+	@PatchMapping("/{id}")
+	public TransactionResponse classifyByUser(@PathVariable Long id, @RequestBody UserClassifyRequest request) {
+		Transaction transaction = transactionRepository.findById(id)
+				.orElseThrow(() -> new NoSuchElementException("거래를 찾을 수 없습니다: " + id));
+		transaction.classify(request.category(), ClassificationMethod.USER);
+		return TransactionResponse.from(transactionRepository.save(transaction));
 	}
 }
